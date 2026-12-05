@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_canvas">#F4F2EC</color>
+    <color name="bg_surface">#FFFFFF</color>
+    <color name="bg_surface_alt">#ECE9E0</color>
+    <color name="bg_viewer_desk">#E5E2D9</color>
+    <color name="bg_hero">#151821</color>
+    <color name="bg_hero_accent">#252B3B</color>
+
+    <color name="border_subtle">#E2DFD5</color>
+    <color name="border_strong">#CEC9BC</color>
+
+    <color name="text_primary">#12151E</color>
+    <color name="text_secondary">#575E6E</color>
+    <color name="text_tertiary">#808796</color>
+    <color name="text_on_hero">#FFFFFF</color>
+    <color name="text_on_hero_muted">#B8C0D0</color>
+
+    <color name="brand_primary">#D92D20</color>
+    <color name="brand_primary_dark">#B42318</color>
+    <color name="brand_primary_soft">#FEECEB</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+
+    <color name="accent_blue">#2563EB</color>
+    <color name="accent_blue_soft">#EAF1FF</color>
+    <color name="accent_amber">#D97706</color>
+    <color name="accent_amber_soft">#FEF3DC</color>
+    <color name="accent_teal">#0D9488</color>
+    <color name="accent_teal_soft">#E4F7F4</color>
+    <color name="accent_red">#D92D20</color>
+    <color name="accent_red_soft">#FEECEB</color>
+    <color name="accent_emerald">#059669</color>
+    <color name="accent_emerald_soft">#E6F7EF</color>
+
+    <color name="dock_bg">#171A23</color>
+    <color name="dock_border">#2A3040</color>
+    <color name="dock_item_active">#D92D20</color>
+    <color name="dock_text">#F5F6F8</color>
+    <color name="dock_text_muted">#9BA3B5</color>
+
+    <color name="ripple_surface">#1A12151E</color>
+    <color name="ripple_on_dark">#33FFFFFF</color>
+    <color name="selection_overlay">#22D92D20</color>
+</resources>

@@ -1,0 +1,309 @@
+package com.abood.pdftools
+
+import android.content.Intent
+import android.graphics.Typeface
+import android.os.Bundle
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+
+class MainActivity : BaseActivity() {
+    private var pendingTarget: Class<*>? = null
+
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) { }
+            val target = pendingTarget ?: ViewerActivity::class.java
+            val i = Intent(this, target)
+            i.data = uri
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(i)
+        }
+    }
+
+    private fun pick(target: Class<*>) {
+        pendingTarget = target
+        picker.launch(arrayOf("application/pdf"))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        styleSystemBars(R.color.bg_canvas, R.color.bg_canvas)
+
+        if (intent?.action == Intent.ACTION_VIEW && intent.data != null) {
+            val i = Intent(this, ViewerActivity::class.java)
+            i.data = intent.data
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(i)
+        }
+
+        val sv = ScrollView(this).apply {
+            setBackgroundColor(c(R.color.bg_canvas))
+            isFillViewport = true
+        }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(28))
+        }
+
+        // Top Brand Header
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), dp(6), dp(2), dp(18))
+        }
+        val brandBadge = UiKit.iconBadge(
+            this, R.drawable.ic_pdf_doc,
+            boxSizeDp = 46, iconSizeDp = 24,
+            bgColor = c(R.color.brand_primary),
+            iconTint = c(R.color.brand_on_primary),
+            radiusDp = 15
+        )
+        val bblp = LinearLayout.LayoutParams(dp(46), dp(46))
+        bblp.marginEnd = dp(12)
+        header.addView(brandBadge, bblp)
+
+        val titleCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titleCol.addView(TextView(this).apply {
+            text = "أدوات PDF"
+            textSize = 23f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(c(R.color.text_primary))
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        })
+        titleCol.addView(TextView(this).apply {
+            text = "مساحة عمل عصرية لتحرير وإدارة المستندات"
+            textSize = 12.5f
+            setTextColor(c(R.color.text_secondary))
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        })
+        header.addView(titleCol, LinearLayout.LayoutParams(0, -2, 1f))
+
+        val themeBtn = UiKit.iconButton(
+            this, R.drawable.ic_theme,
+            sizeDp = 44, iconSizeDp = 21,
+            bgColor = c(R.color.bg_surface),
+            iconTint = c(R.color.text_primary),
+            radiusDp = 14,
+            strokeWidthDp = 1,
+            strokeColor = c(R.color.border_subtle),
+            contentDesc = "تبديل المظهر الفاتح والداكن"
+        ) { toggleNightMode() }
+        header.addView(themeBtn)
+        root.addView(header)
+
+        // Bold Hero Card — Primary Action: Open & Read
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(22))
+            background = UiKit.rippleBg(
+                this@MainActivity,
+                fillColor = c(R.color.bg_hero),
+                rippleColor = c(R.color.ripple_on_dark),
+                radiusDp = 24
+            )
+            elevation = dpf(6)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { pick(ViewerActivity::class.java) }
+        }
+        val heroTop = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        heroTop.addView(
+            UiKit.badgePill(
+                this,
+                "قراءة سريعة • بحث وتكبير",
+                c(R.color.bg_hero_accent),
+                c(R.color.text_on_hero),
+                11.5f
+            )
+        )
+        heroTop.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        heroTop.addView(
+            UiKit.iconBadge(
+                this, R.drawable.ic_viewer,
+                boxSizeDp = 42, iconSizeDp = 22,
+                bgColor = c(R.color.bg_hero_accent),
+                iconTint = c(R.color.text_on_hero),
+                radiusDp = 14
+            )
+        )
+        hero.addView(heroTop, LinearLayout.LayoutParams(-1, -2))
+
+        hero.addView(TextView(this).apply {
+            text = "فتح وعرض مستند PDF"
+            textSize = 21f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(c(R.color.text_on_hero))
+            setPadding(0, dp(16), 0, dp(6))
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        })
+        hero.addView(TextView(this).apply {
+            text = "تصفح سلس بوضوح عالٍ مع البحث داخل النصوص، التكبير، والانتقال الفوري للتحرير وتنظيم الصفحات."
+            textSize = 13.5f
+            setTextColor(c(R.color.text_on_hero_muted))
+            setLineSpacing(dpf(3), 1f)
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        })
+
+        val heroCtaRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(18), 0, 0)
+        }
+        val openPillBg = if (isNightMode()) c(R.color.text_on_hero) else c(R.color.brand_primary)
+        val openPillText = if (isNightMode()) c(R.color.brand_primary_dark) else c(R.color.brand_on_primary)
+        val ctaPill = UiKit.pillButton(
+            this, "اختر ملف PDF", R.drawable.ic_pdf_doc,
+            bgColor = openPillBg,
+            textColor = openPillText,
+            heightDp = 44, horizPadDp = 18, textSizeSp = 14f
+        ) { pick(ViewerActivity::class.java) }
+        heroCtaRow.addView(ctaPill)
+        hero.addView(heroCtaRow)
+        root.addView(hero, LinearLayout.LayoutParams(-1, -2))
+
+        // Section Label
+        root.addView(UiKit.sectionHeader(this, "أدوات الاستوديو"))
+
+        // 2x2 Bento Grid
+        fun bentoCard(
+            title: String,
+            desc: String,
+            iconRes: Int,
+            accentColor: Int,
+            accentSoft: Int,
+            onClick: () -> Unit
+        ): LinearLayout {
+            return LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(16), dp(16), dp(16), dp(16))
+                background = UiKit.rippleBg(
+                    this@MainActivity,
+                    fillColor = c(R.color.bg_surface),
+                    rippleColor = c(R.color.ripple_surface),
+                    radiusDp = 20,
+                    strokeWidthDp = 1,
+                    strokeColor = c(R.color.border_subtle)
+                )
+                elevation = dpf(2)
+                isClickable = true
+                isFocusable = true
+                minimumHeight = dp(156)
+                setOnClickListener { onClick() }
+
+                val topRow = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                topRow.addView(UiKit.iconBadge(this@MainActivity, iconRes, 44, 22, accentSoft, accentColor, 14))
+                topRow.addView(View(this@MainActivity), LinearLayout.LayoutParams(0, 1, 1f))
+                topRow.addView(UiKit.iconView(this@MainActivity, R.drawable.ic_chevron_end, 18, c(R.color.text_tertiary)))
+                addView(topRow, LinearLayout.LayoutParams(-1, -2))
+
+                addView(View(this@MainActivity), LinearLayout.LayoutParams(1, 0, 1f))
+
+                addView(TextView(this@MainActivity).apply {
+                    text = title
+                    textSize = 15.5f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(c(R.color.text_primary))
+                    setPadding(0, dp(14), 0, dp(4))
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                })
+                addView(TextView(this@MainActivity).apply {
+                    text = desc
+                    textSize = 12.5f
+                    setTextColor(c(R.color.text_secondary))
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                    setLineSpacing(dpf(2), 1f)
+                    textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                })
+            }
+        }
+
+        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val cardEdit = bentoCard(
+            "تعليقات وتحرير",
+            "قلم، تظليل، نصوص، توقيع وإدراج صور",
+            R.drawable.ic_edit,
+            c(R.color.accent_red), c(R.color.accent_red_soft)
+        ) { pick(EditorActivity::class.java) }
+        val cardMerge = bentoCard(
+            "دمج ملفات",
+            "تجميع عدة ملفات PDF في مستند واحد",
+            R.drawable.ic_merge,
+            c(R.color.accent_blue), c(R.color.accent_blue_soft)
+        ) { startActivity(Intent(this, MergeActivity::class.java)) }
+
+        row1.addView(cardEdit, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+        row1.addView(cardMerge, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+        root.addView(row1, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+
+        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val cardSplit = bentoCard(
+            "قص وتقسيم",
+            "استخراج صفحات محددة أو تقسيم تلقائي",
+            R.drawable.ic_split,
+            c(R.color.accent_amber), c(R.color.accent_amber_soft)
+        ) { startActivity(Intent(this, SplitActivity::class.java)) }
+        val cardPages = bentoCard(
+            "تنظيم الصفحات",
+            "تدوير، حذف وإعادة ترتيب الصفحات",
+            R.drawable.ic_pages,
+            c(R.color.accent_teal), c(R.color.accent_teal_soft)
+        ) { pick(PagesActivity::class.java) }
+
+        row2.addView(cardSplit, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+        row2.addView(cardPages, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+        root.addView(row2, LinearLayout.LayoutParams(-1, -2))
+
+        // Offline Privacy Reassurance Strip
+        val privacy = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = UiKit.roundedBg(
+                this@MainActivity,
+                c(R.color.bg_surface),
+                16, 1, c(R.color.border_subtle)
+            )
+        }
+        val shield = UiKit.iconBadge(
+            this, R.drawable.ic_shield, 36, 18,
+            c(R.color.accent_emerald_soft), c(R.color.accent_emerald), 11
+        )
+        privacy.addView(shield, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(12) })
+        val pCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        pCol.addView(TextView(this).apply {
+            text = "معالجة محلية وآمنة 100%"
+            textSize = 13.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(c(R.color.text_primary))
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        })
+        pCol.addView(TextView(this).apply {
+            text = "جميع عمليات القراءة والتعديل والدمج تتم على جهازك دون اتصال."
+            textSize = 12f
+            setTextColor(c(R.color.text_secondary))
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        })
+        privacy.addView(pCol, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(privacy, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
+
+        sv.addView(root)
+        setContentView(sv)
+    }
+}

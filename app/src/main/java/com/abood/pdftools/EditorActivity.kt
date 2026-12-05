@@ -54,8 +54,7 @@ fun drawAnnots(c: Canvas, items: List<Any>, W: Float, H: Float) {
             is TextItem -> {
                 val p = textPaint(it, W)
                 val lh = p.fontSpacing
-                it.text.split("
-").forEachIndexed { i, line ->
+                it.text.split("\n").forEachIndexed { i, line ->
                     c.drawText(line, it.x * W, it.y * H + (i + 1) * lh - p.descent(), p)
                 }
             }
@@ -101,8 +100,7 @@ class AnnotView(ctx: Context, val host: EditorActivity) : View(ctx) {
             when (it) {
                 is TextItem -> {
                     val p = textPaint(it, W)
-                    val lines = it.text.split("
-")
+                    val lines = it.text.split("\n")
                     val w = lines.maxOf { l -> p.measureText(l) } / W
                     val h = lines.size * p.fontSpacing / H
                     if (nx >= it.x - 0.02f && nx <= it.x + w + 0.02f && ny >= it.y - 0.01f && ny <= it.y + h + 0.01f) return it

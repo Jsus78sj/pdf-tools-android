@@ -289,8 +289,7 @@ class ViewerActivity : BaseActivity() {
                     val st = PDFTextStripper()
                     for (p in 1..doc.numberOfPages) {
                         st.startPage = p; st.endPage = p
-                        val t = st.getText(doc).replace('
-', ' ')
+                        val t = st.getText(doc).replace('\n', ' ')
                         val idx = t.indexOf(q, ignoreCase = true)
                         if (idx >= 0) {
                             val a = (idx - 30).coerceAtLeast(0)

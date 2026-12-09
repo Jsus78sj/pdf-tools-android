@@ -27,7 +27,8 @@ class MainActivity : BaseActivity() {
         if (items.isEmpty()) { host.visibility = View.GONE; return }
         host.visibility = View.VISIBLE
         host.addView(UiKit.sectionHeader(this, "الملفات الأخيرة والمفضلة"))
-        for (it in items) {
+        for (rec in items) {
+            val it = rec
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -37,7 +38,7 @@ class MainActivity : BaseActivity() {
                 isFocusable = true
                 setOnClickListener {
                     val i = Intent(this@MainActivity, ViewerActivity::class.java)
-                    i.data = android.net.Uri.parse(it0(it))
+                    i.data = android.net.Uri.parse(rec.uri)
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     startActivity(i)
                 }
@@ -53,7 +54,7 @@ class MainActivity : BaseActivity() {
                 setTextColor(if (it.fav) c(R.color.accent_amber) else c(R.color.text_tertiary))
                 setPadding(dp(12), dp(4), dp(12), dp(4))
                 setOnClickListener { _ ->
-                    RecentStore.toggleFav(this@MainActivity, android.net.Uri.parse(it0(it)))
+                    RecentStore.toggleFav(this@MainActivity, android.net.Uri.parse(rec.uri))
                     renderRecent()
                 }
             }

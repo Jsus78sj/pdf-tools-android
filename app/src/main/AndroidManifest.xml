@@ -24,5 +24,6 @@
         <activity android:name=".MergeActivity"/>
         <activity android:name=".SplitActivity"/>
         <activity android:name=".PagesActivity"/>
+        <activity android:name=".CompressActivity"/>
     </application>
 </manifest>

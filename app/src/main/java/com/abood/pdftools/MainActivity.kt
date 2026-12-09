@@ -270,6 +270,31 @@ class MainActivity : BaseActivity() {
         row2.addView(cardPages, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
         root.addView(row2, LinearLayout.LayoutParams(-1, -2))
 
+        // Extra tools list
+        root.addView(UiKit.sectionHeader(this, "أدوات إضافية"))
+        data class Extra(val title: String, val desc: String, val icon: Int, val fg: Int, val bgc: Int, val cls: Class<*>)
+        val extras = listOf(
+            Extra("ضغط PDF", "تصغير حجم الملف مع عرض الحجم قبل وبعد", R.drawable.ic_pdf_doc, c(R.color.accent_emerald), c(R.color.accent_emerald_soft), CompressActivity::class.java)
+        )
+        for (e in extras) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = UiKit.rippleBg(this@MainActivity, c(R.color.bg_surface), c(R.color.ripple_surface), 16, 1, c(R.color.border_subtle))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { startActivity(Intent(this@MainActivity, e.cls)) }
+            }
+            row.addView(UiKit.iconBadge(this, e.icon, 40, 20, e.bgc, e.fg, 12), LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
+            val rc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            rc.addView(TextView(this).apply { text = e.title; textSize = 14.5f; setTypeface(null, Typeface.BOLD); setTextColor(c(R.color.text_primary)); textAlignment = View.TEXT_ALIGNMENT_VIEW_START })
+            rc.addView(TextView(this).apply { text = e.desc; textSize = 12f; setTextColor(c(R.color.text_secondary)); textAlignment = View.TEXT_ALIGNMENT_VIEW_START })
+            row.addView(rc, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(UiKit.iconView(this, R.drawable.ic_chevron_end, 16, c(R.color.text_tertiary)))
+            root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+
         // Offline Privacy Reassurance Strip
         val privacy = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

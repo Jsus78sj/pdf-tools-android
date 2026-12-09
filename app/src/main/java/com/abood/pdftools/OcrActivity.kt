@@ -68,7 +68,7 @@ class OcrActivity : ToolActivity() {
             for (i in idx) {
                 val bmp: Bitmap = src0.render(i, 1600)
                 tess.setImage(bmp)
-                val pageText = tess.utf8Text ?: ""
+                val pageText = tess.getUTF8Text() ?: ""
                 all.append("--- صفحة ${i + 1} ---\n").append(pageText.trim()).append("\n\n")
                 val page = doc.getPage(i)
                 val rot = ((page.rotation % 360) + 360) % 360
@@ -87,7 +87,7 @@ class OcrActivity : ToolActivity() {
                             val y = box.lowerLeftY + box.height * (1f - r.bottom.toFloat() / bmp.height)
                             try {
                                 cs.beginText()
-                                cs.setRenderingMode(RenderingMode.NONE)
+                                cs.setRenderingMode(RenderingMode.NEITHER)
                                 cs.setFont(font, fs)
                                 cs.newLineAtOffset(x, y)
                                 cs.showText(w)

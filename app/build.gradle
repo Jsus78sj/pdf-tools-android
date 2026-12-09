@@ -34,4 +34,5 @@ dependencies {
     implementation 'com.google.android.material:material:1.11.0'
     implementation 'com.github.TomRoush:PdfBox-Android:v2.0.7.0'
     implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1'
+    implementation 'com.github.adaptech-cz:Tesseract4Android:4.7.0'
 }

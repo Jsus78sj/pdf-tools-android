@@ -52,7 +52,7 @@ class FormActivity : ToolActivity() {
                             n++
                         }
                         is PDComboBox, is PDListBox, is PDRadioButton -> {
-                            val opt = when (f) { is PDComboBox -> f.options; is PDListBox -> f.options; is PDRadioButton -> f.options; else -> null }
+                            val opt = when (f) { is PDComboBox -> f.options; is PDListBox -> f.options; is PDRadioButton -> f.onValues.toList(); else -> null }
                             label(opts, title + if (!opt.isNullOrEmpty()) "  (" + opt.joinToString(" / ") + ")" else "")
                             views[name] = input(opts, "اكتب إحدى القيم", init = f.valueAsString ?: "")
                             n++

@@ -26,4 +26,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete v1.0 -y --cleanup-tag || true
-          gh release create v1.0 PDF-Tools.apk --title "PDF Tools 2.0" --notes "Redesigned Arabic Android PDF Studio"
+          gh release create v1.0 PDF-Tools.apk --title "PDF Tools (latest)" --notes "Latest build"
+          gh release create build-${{ github.run_number }} PDF-Tools.apk --title "Build ${{ github.run_number }}" --notes "${{ github.event.head_commit.message }}" || true

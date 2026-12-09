@@ -692,6 +692,8 @@ class EditorActivity : BaseActivity() {
         )
     }
 
+    private fun isLatinText(t: String): Boolean = t.all { it == '\n' || (it.code in 32..126) }
+
     private fun doSave(out: Uri) {
         val snapshot = HashMap<Int, List<Any>>()
         for ((k, v) in annots) if (v.items.isNotEmpty()) snapshot[k] = ArrayList(v.items)
@@ -707,26 +709,93 @@ class EditorActivity : BaseActivity() {
                         val page = doc.getPage(idx)
                         val box = page.cropBox
                         val rot = ((page.rotation % 360) + 360) % 360
-                        val visW = if (rot == 90 || rot == 270) box.height else box.width
-                        val visH = if (rot == 90 || rot == 270) box.width else box.height
-                        val W = 1500f
-                        val H = W * visH / visW
-                        var bmp = Bitmap.createBitmap(W.toInt(), H.toInt(), Bitmap.Config.ARGB_8888)
-                        drawAnnots(Canvas(bmp), items, W, H)
-                        if (rot != 0) {
-                            val m = Matrix()
-                            m.postRotate(((360 - rot) % 360).toFloat())
-                            bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+                        // vector path only for unrotated pages; others fall back to an image overlay
+                        val vec = ArrayList<Any>()
+                        val rest = ArrayList<Any>()
+                        for (it in items) {
+                            val ok = rot == 0 && (it is Stroke || it is ImgItem || (it is TextItem && isLatinText(it.text)))
+                            if (ok) vec.add(it) else rest.add(it)
                         }
-                        val img = LosslessFactory.createFromImage(doc, bmp)
-                        val cs = PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true)
-                        cs.drawImage(img, box.lowerLeftX, box.lowerLeftY, box.width, box.height)
-                        cs.close()
+                        if (vec.isNotEmpty()) writeVector(doc, page, box, vec)
+                        if (rest.isNotEmpty()) writeRaster(doc, page, box, rot, rest)
                     }
                     contentResolver.openOutputStream(out, "wt")!!.use { doc.save(it) }
                 } finally { doc.close() }
             }
-        }, { toast("تم الحفظ. التعديلات صارت جزءًا من الصفحات.") })
+        }, { toast("تم الحفظ. التعليقات صارت محتوى PDF حقيقي والنص الأصلي بقي قابلًا للتحديد والبحث.") })
+    }
+
+    private fun writeRaster(doc: PDDocument, page: com.tom_roush.pdfbox.pdmodel.PDPage, box: com.tom_roush.pdfbox.pdmodel.common.PDRectangle, rot: Int, items: List<Any>) {
+        val visW = if (rot == 90 || rot == 270) box.height else box.width
+        val visH = if (rot == 90 || rot == 270) box.width else box.height
+        val W = 1500f
+        val H = W * visH / visW
+        var bmp = Bitmap.createBitmap(W.toInt(), H.toInt(), Bitmap.Config.ARGB_8888)
+        drawAnnots(Canvas(bmp), items, W, H)
+        if (rot != 0) {
+            val m = Matrix()
+            m.postRotate(((360 - rot) % 360).toFloat())
+            bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+        }
+        val img = LosslessFactory.createFromImage(doc, bmp)
+        val cs = PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true)
+        cs.drawImage(img, box.lowerLeftX, box.lowerLeftY, box.width, box.height)
+        cs.close()
+    }
+
+    private fun writeVector(doc: PDDocument, page: com.tom_roush.pdfbox.pdmodel.PDPage, box: com.tom_roush.pdfbox.pdmodel.common.PDRectangle, items: List<Any>) {
+        val bw = box.width
+        val bh = box.height
+        val ox = box.lowerLeftX
+        val oy = box.lowerLeftY
+        val cs = PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true)
+        try {
+            for (it in items) {
+                when (it) {
+                    is Stroke -> {
+                        if (it.pts.size < 2) continue
+                        val gs = com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState()
+                        gs.strokingAlphaConstant = it.alpha / 255f
+                        cs.saveGraphicsState()
+                        cs.setGraphicsStateParameters(gs)
+                        cs.setStrokingColor(Color.red(it.color), Color.green(it.color), Color.blue(it.color))
+                        cs.setLineWidth(it.width * bw)
+                        cs.setLineCapStyle(1)
+                        cs.setLineJoinStyle(1)
+                        val x0 = ox + it.pts[0] * bw
+                        val y0 = oy + (1f - it.pts[1]) * bh
+                        cs.moveTo(x0, y0)
+                        if (it.pts.size == 2) cs.lineTo(x0 + 0.1f, y0)
+                        var i = 2
+                        while (i + 1 < it.pts.size) {
+                            cs.lineTo(ox + it.pts[i] * bw, oy + (1f - it.pts[i + 1]) * bh)
+                            i += 2
+                        }
+                        cs.stroke()
+                        cs.restoreGraphicsState()
+                    }
+                    is ImgItem -> {
+                        val w = it.w * bw
+                        val h = w * it.bmp.height / it.bmp.width
+                        val img = LosslessFactory.createFromImage(doc, it.bmp)
+                        cs.drawImage(img, ox + it.x * bw, oy + (1f - it.y) * bh - h, w, h)
+                    }
+                    is TextItem -> {
+                        val fs = it.size * bw
+                        cs.setNonStrokingColor(Color.red(it.color), Color.green(it.color), Color.blue(it.color))
+                        it.text.split("\n").forEachIndexed { i, line ->
+                            if (line.isEmpty()) return@forEachIndexed
+                            cs.beginText()
+                            cs.setFont(com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA, fs)
+                            val baseline = it.y * bh + (i + 1) * 1.17f * fs - 0.21f * fs
+                            cs.newLineAtOffset(ox + it.x * bw, oy + bh - baseline)
+                            cs.showText(line)
+                            cs.endText()
+                        }
+                    }
+                }
+            }
+        } finally { cs.close() }
     }
 
     override fun onDestroy() {

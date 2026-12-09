@@ -279,7 +279,8 @@ class MainActivity : BaseActivity() {
             Extra("صور إلى PDF", "دمج صورة أو أكثر في ملف PDF", R.drawable.ic_image, c(R.color.accent_amber), c(R.color.accent_amber_soft), ImagesToPdfActivity::class.java),
             Extra("PDF إلى صور", "تحويل الصفحات إلى PNG أو JPG", R.drawable.ic_pages, c(R.color.accent_teal), c(R.color.accent_teal_soft), PdfToImagesActivity::class.java),
             Extra("كلمة سر PDF", "حماية الملف بكلمة سر أو فك الحماية", R.drawable.ic_shield, c(R.color.accent_red), c(R.color.accent_red_soft), PasswordActivity::class.java),
-            Extra("OCR عربي", "تحويل الممسوح إلى PDF قابل للبحث والنسخ", R.drawable.ic_search, c(R.color.accent_blue), c(R.color.accent_blue_soft), OcrActivity::class.java)
+            Extra("OCR عربي", "تحويل الممسوح إلى PDF قابل للبحث والنسخ", R.drawable.ic_search, c(R.color.accent_blue), c(R.color.accent_blue_soft), OcrActivity::class.java),
+            Extra("تعبئة النماذج", "تعبئة حقول PDF التفاعلية وحفظها", R.drawable.ic_edit, c(R.color.accent_amber), c(R.color.accent_amber_soft), FormActivity::class.java)
         )
         for (e in extras) {
             val row = LinearLayout(this).apply {

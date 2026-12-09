@@ -30,5 +30,6 @@
         <activity android:name=".ScanActivity"/>
         <activity android:name=".PasswordActivity"/>
         <activity android:name=".OcrActivity"/>
+        <activity android:name=".FormActivity"/>
     </application>
 </manifest>

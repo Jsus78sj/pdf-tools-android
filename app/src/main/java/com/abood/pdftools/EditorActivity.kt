@@ -665,7 +665,36 @@ class EditorActivity : BaseActivity() {
         selectTool(T_MOVE)
     }
 
+    private fun sigFile() = java.io.File(filesDir, "saved_signature.png")
+
     private fun signature() {
+        val f = sigFile()
+        if (f.exists()) {
+            val bmp = BitmapFactory.decodeFile(f.absolutePath)
+            if (bmp != null) {
+                val iv = ImageView(this).apply {
+                    setImageBitmap(bmp)
+                    adjustViewBounds = true
+                    setBackgroundColor(Color.WHITE)
+                    setPadding(dp(12), dp(12), dp(12), dp(12))
+                }
+                UiKit.showStyledDialog(
+                    this,
+                    title = "التوقيع المحفوظ",
+                    subtitle = "استخدم توقيعك المحفوظ أو ارسم توقيعًا جديدًا",
+                    body = iv,
+                    positiveText = "استخدام المحفوظ",
+                    onPositive = { dlg -> dlg.dismiss(); addImage(bmp) },
+                    neutralText = "توقيع جديد",
+                    onNeutral = { dlg -> dlg.dismiss(); drawSignature() }
+                )
+                return
+            }
+        }
+        drawSignature()
+    }
+
+    private fun drawSignature() {
         val sv = SigView(this)
         val frame = FrameLayout(this).apply {
             background = UiKit.roundedBg(this@EditorActivity, Color.WHITE, 16, 2, c(R.color.border_strong))
@@ -684,6 +713,7 @@ class EditorActivity : BaseActivity() {
                     toast("لم ترسم توقيعًا بعد")
                 } else {
                     dlg.dismiss()
+                    try { sigFile().outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } catch (_: Throwable) { }
                     addImage(b)
                 }
             },

@@ -339,6 +339,7 @@ class MainActivity : BaseActivity() {
         root.addView(UiKit.sectionHeader(this, "أدوات إضافية"))
         data class Extra(val title: String, val desc: String, val icon: Int, val fg: Int, val bgc: Int, val cls: Class<*>)
         val extras = listOf(
+            Extra("تحويل الملفات", "PDF إلى Word وExcel وPowerPoint ونص، والعكس", R.drawable.ic_merge, c(R.color.accent_blue), c(R.color.accent_blue_soft), ConvertActivity::class.java),
             Extra("ضغط PDF", "تصغير حجم الملف مع عرض الحجم قبل وبعد", R.drawable.ic_pdf_doc, c(R.color.accent_emerald), c(R.color.accent_emerald_soft), CompressActivity::class.java),
             Extra("ماسح المستندات", "تصوير بالكاميرا مع قص تلقائي إلى PDF", R.drawable.ic_image, c(R.color.accent_blue), c(R.color.accent_blue_soft), ScanActivity::class.java),
             Extra("صور إلى PDF", "دمج صورة أو أكثر في ملف PDF", R.drawable.ic_image, c(R.color.accent_amber), c(R.color.accent_amber_soft), ImagesToPdfActivity::class.java),
@@ -386,14 +387,14 @@ class MainActivity : BaseActivity() {
         privacy.addView(shield, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(12) })
         val pCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         pCol.addView(TextView(this).apply {
-            text = "معالجة محلية وآمنة 100%"
+            text = "معالجة محلية وآمنة"
             textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(c(R.color.text_primary))
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         })
         pCol.addView(TextView(this).apply {
-            text = "جميع عمليات القراءة والتعديل والدمج تتم على جهازك دون اتصال."
+            text = "كل الأدوات تعمل على جهازك دون اتصال. الاستثناء الوحيد: التحويل الأونلاين الاختياري، ويظهر لك تنبيه قبل رفع أي ملف."
             textSize = 12f
             setTextColor(c(R.color.text_secondary))
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START

@@ -137,11 +137,14 @@ abstract class ToolActivity : BaseActivity() {
 
     fun launchPick() { if (multiInput) pickerN.launch(inputMimes) else picker1.launch(inputMimes) }
 
+    open fun mimeNow(): String = outMime
+    fun startSave() { if (needsSave) saver.launch(suggestedName()) else run(null) }
+
     open fun onAction() {
         if (src == null) { toast("اختر ملفًا أولًا"); return }
         val err = validate()
         if (err != null) { toast(err); return }
-        if (needsSave) saver.launch(suggestedName()) else run(null)
+        startSave()
     }
 
     private fun run(out: Uri?) {
@@ -155,7 +158,10 @@ abstract class ToolActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         styleSystemBars(R.color.bg_surface, R.color.bg_canvas)
-        saver = registerForActivityResult(ActivityResultContracts.CreateDocument(outMime)) { out -> if (out != null) run(out) }
+        saver = registerForActivityResult(object : ActivityResultContracts.CreateDocument(outMime) {
+            override fun createIntent(context: android.content.Context, input: String): android.content.Intent =
+                super.createIntent(context, input).setType(mimeNow())
+        }) { out -> if (out != null) run(out) }
         picker1 = registerForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) picked(listOf(u)) }
         pickerN = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { l -> picked(l) }
 

@@ -88,6 +88,7 @@ class ViewerActivity : BaseActivity() {
 
         val uri = intent.data
         if (uri == null) { finish(); return }
+        RecentStore.touch(this, uri, nameOf(uri))
         try {
             src = PdfSource(this, uri)
         } catch (_: Throwable) {

@@ -13,6 +13,56 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 
 class MainActivity : BaseActivity() {
+    private var recentHost: LinearLayout? = null
+
+    override fun onResume() {
+        super.onResume()
+        renderRecent()
+    }
+
+    private fun renderRecent() {
+        val host = recentHost ?: return
+        host.removeAllViews()
+        val items = RecentStore.list(this).sortedWith(compareByDescending<RecentItem> { it.fav }.thenByDescending { it.time }).take(6)
+        if (items.isEmpty()) { host.visibility = View.GONE; return }
+        host.visibility = View.VISIBLE
+        host.addView(UiKit.sectionHeader(this, "الملفات الأخيرة والمفضلة"))
+        for (it in items) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(10), dp(8), dp(10))
+                background = UiKit.rippleBg(this@MainActivity, c(R.color.bg_surface), c(R.color.ripple_surface), 16, 1, c(R.color.border_subtle))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    val i = Intent(this@MainActivity, ViewerActivity::class.java)
+                    i.data = android.net.Uri.parse(it0(it))
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(i)
+                }
+            }
+            row.addView(UiKit.iconBadge(this, R.drawable.ic_pdf_doc, 38, 19, c(R.color.brand_primary_soft), c(R.color.brand_primary), 12), LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(12) })
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(TextView(this).apply { text = it.name; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(c(R.color.text_primary)); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; textAlignment = View.TEXT_ALIGNMENT_VIEW_START })
+            col.addView(TextView(this).apply { text = if (it.lastPage > 0) "آخر صفحة: ${it.lastPage + 1}" else "لم تُقرأ بعد"; textSize = 11.5f; setTextColor(c(R.color.text_secondary)); textAlignment = View.TEXT_ALIGNMENT_VIEW_START })
+            row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+            val star = TextView(this).apply {
+                text = if (it.fav) "★" else "☆"
+                textSize = 22f
+                setTextColor(if (it.fav) c(R.color.accent_amber) else c(R.color.text_tertiary))
+                setPadding(dp(12), dp(4), dp(12), dp(4))
+                setOnClickListener { _ ->
+                    RecentStore.toggleFav(this@MainActivity, android.net.Uri.parse(it0(it)))
+                    renderRecent()
+                }
+            }
+            row.addView(star)
+            host.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+    }
+    private fun it0(r: RecentItem) = r.uri
+
     private var pendingTarget: Class<*>? = null
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -42,6 +92,17 @@ class MainActivity : BaseActivity() {
             i.data = intent.data
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             startActivity(i)
+        }
+
+        if (intent?.action == Intent.ACTION_SEND) {
+            @Suppress("DEPRECATION")
+            val st = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+            if (st != null) {
+                val i = Intent(this, ViewerActivity::class.java)
+                i.data = st
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                startActivity(i)
+            }
         }
 
         val sv = ScrollView(this).apply {
@@ -171,6 +232,9 @@ class MainActivity : BaseActivity() {
         heroCtaRow.addView(ctaPill)
         hero.addView(heroCtaRow)
         root.addView(hero, LinearLayout.LayoutParams(-1, -2))
+
+        recentHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        root.addView(recentHost, LinearLayout.LayoutParams(-1, -2))
 
         // Section Label
         root.addView(UiKit.sectionHeader(this, "أدوات الاستوديو"))

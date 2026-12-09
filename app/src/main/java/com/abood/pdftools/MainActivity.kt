@@ -274,7 +274,10 @@ class MainActivity : BaseActivity() {
         root.addView(UiKit.sectionHeader(this, "أدوات إضافية"))
         data class Extra(val title: String, val desc: String, val icon: Int, val fg: Int, val bgc: Int, val cls: Class<*>)
         val extras = listOf(
-            Extra("ضغط PDF", "تصغير حجم الملف مع عرض الحجم قبل وبعد", R.drawable.ic_pdf_doc, c(R.color.accent_emerald), c(R.color.accent_emerald_soft), CompressActivity::class.java)
+            Extra("ضغط PDF", "تصغير حجم الملف مع عرض الحجم قبل وبعد", R.drawable.ic_pdf_doc, c(R.color.accent_emerald), c(R.color.accent_emerald_soft), CompressActivity::class.java),
+            Extra("ماسح المستندات", "تصوير بالكاميرا مع قص تلقائي إلى PDF", R.drawable.ic_image, c(R.color.accent_blue), c(R.color.accent_blue_soft), ScanActivity::class.java),
+            Extra("صور إلى PDF", "دمج صورة أو أكثر في ملف PDF", R.drawable.ic_image, c(R.color.accent_amber), c(R.color.accent_amber_soft), ImagesToPdfActivity::class.java),
+            Extra("PDF إلى صور", "تحويل الصفحات إلى PNG أو JPG", R.drawable.ic_pages, c(R.color.accent_teal), c(R.color.accent_teal_soft), PdfToImagesActivity::class.java)
         )
         for (e in extras) {
             val row = LinearLayout(this).apply {

@@ -25,5 +25,8 @@
         <activity android:name=".SplitActivity"/>
         <activity android:name=".PagesActivity"/>
         <activity android:name=".CompressActivity"/>
+        <activity android:name=".ImagesToPdfActivity"/>
+        <activity android:name=".PdfToImagesActivity"/>
+        <activity android:name=".ScanActivity"/>
     </application>
 </manifest>

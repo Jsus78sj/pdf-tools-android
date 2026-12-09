@@ -28,5 +28,6 @@
         <activity android:name=".ImagesToPdfActivity"/>
         <activity android:name=".PdfToImagesActivity"/>
         <activity android:name=".ScanActivity"/>
+        <activity android:name=".PasswordActivity"/>
     </application>
 </manifest>

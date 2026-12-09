@@ -277,7 +277,8 @@ class MainActivity : BaseActivity() {
             Extra("ضغط PDF", "تصغير حجم الملف مع عرض الحجم قبل وبعد", R.drawable.ic_pdf_doc, c(R.color.accent_emerald), c(R.color.accent_emerald_soft), CompressActivity::class.java),
             Extra("ماسح المستندات", "تصوير بالكاميرا مع قص تلقائي إلى PDF", R.drawable.ic_image, c(R.color.accent_blue), c(R.color.accent_blue_soft), ScanActivity::class.java),
             Extra("صور إلى PDF", "دمج صورة أو أكثر في ملف PDF", R.drawable.ic_image, c(R.color.accent_amber), c(R.color.accent_amber_soft), ImagesToPdfActivity::class.java),
-            Extra("PDF إلى صور", "تحويل الصفحات إلى PNG أو JPG", R.drawable.ic_pages, c(R.color.accent_teal), c(R.color.accent_teal_soft), PdfToImagesActivity::class.java)
+            Extra("PDF إلى صور", "تحويل الصفحات إلى PNG أو JPG", R.drawable.ic_pages, c(R.color.accent_teal), c(R.color.accent_teal_soft), PdfToImagesActivity::class.java),
+            Extra("كلمة سر PDF", "حماية الملف بكلمة سر أو فك الحماية", R.drawable.ic_shield, c(R.color.accent_red), c(R.color.accent_red_soft), PasswordActivity::class.java)
         )
         for (e in extras) {
             val row = LinearLayout(this).apply {

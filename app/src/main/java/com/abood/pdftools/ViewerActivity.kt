@@ -25,6 +25,7 @@ import java.util.concurrent.Executors
 class PageAdapter(val act: BaseActivity, val src: PdfSource) : RecyclerView.Adapter<PageAdapter.VH>() {
     class VH(val card: FrameLayout, val iv: ImageView) : RecyclerView.ViewHolder(card)
 
+    var invert = false
     private val exec = Executors.newSingleThreadExecutor()
     private val cache = object : LruCache<String, Bitmap>(
         (Runtime.getRuntime().maxMemory() / 6).toInt().coerceAtMost(120 * 1024 * 1024)
@@ -56,6 +57,8 @@ class PageAdapter(val act: BaseActivity, val src: PdfSource) : RecyclerView.Adap
             setMargins(marginH, if (pos == 0) act.dp(12) else 0, marginH, act.dp(12))
         }
         h.card.layoutParams = lp
+        h.iv.colorFilter = if (invert) android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix(floatArrayOf(
+            -1f, 0f, 0f, 0f, 255f, 0f, -1f, 0f, 0f, 255f, 0f, 0f, -1f, 0f, 255f, 0f, 0f, 0f, 1f, 0f))) else null
         val key = "$pos@$w"
         val cached = cache.get(key)
         h.iv.tag = key
@@ -120,11 +123,16 @@ class ViewerActivity : BaseActivity() {
             heightDp = 38, horizPadDp = 14, textSizeSp = 13f
         ) { open(EditorActivity::class.java) }
 
+        val btnMore = UiKit.iconButton(
+            this, R.drawable.ic_select_all, 40, 20,
+            c(R.color.bg_surface_alt), c(R.color.text_primary),
+            contentDesc = "المزيد"
+        ) { moreMenu() }
         val topBar = UiKit.topBar(
             this,
             titleText = nameOf(uri),
             subtitleText = "${src.count} صفحة",
-            trailing = listOf(btnSearch, btnPages, btnEdit)
+            trailing = listOf(btnMore, btnSearch, btnPages, btnEdit)
         )
         root.addView(topBar.root, LinearLayout.LayoutParams(-1, -2))
 
@@ -219,10 +227,108 @@ class ViewerActivity : BaseActivity() {
         root.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
 
+        val saved = RecentStore.get(this, uri)
+        invertPages = getSharedPreferences("pdf_tools_prefs", MODE_PRIVATE).getBoolean("page_invert", false)
+        adapter.invert = invertPages
+        if (saved != null && saved.lastPage in 1 until src.count) {
+            rv.post { (rv.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(saved.lastPage, 0); updateIndicator() }
+            toast("تم الرجوع إلى آخر صفحة قرأتها: ${saved.lastPage + 1}")
+        }
         updateIndicator()
         updateZoomLabel()
         rv.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(r: RecyclerView, dx: Int, dy: Int) { updateIndicator() }
+        })
+    }
+
+    private var invertPages = false
+
+    private fun curPage(): Int = (rv.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition().coerceAtLeast(0)
+
+    override fun onPause() {
+        super.onPause()
+        val u = intent.data
+        if (u != null && ::rv.isInitialized) RecentStore.setPage(this, u, curPage())
+    }
+
+    private fun jump(p: Int) { (rv.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(p, 0) }
+
+    private fun moreMenu() {
+        val uri = intent.data!!
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        var dlg: android.app.AlertDialog? = null
+        fun item(label: String, onClick: () -> Unit) {
+            box.addView(UiKit.pillButton(this, label,
+                bgColor = c(R.color.bg_surface_alt), textColor = c(R.color.text_primary),
+                rippleColor = c(R.color.ripple_surface), heightDp = 44, textSizeSp = 14f) { dlg?.dismiss(); onClick() },
+                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+        val cur = curPage()
+        val bms = RecentStore.get(this, uri)?.bookmarks ?: emptyList()
+        item(if (bms.contains(cur)) "إزالة العلامة من صفحة ${cur + 1}" else "وضع علامة مرجعية على صفحة ${cur + 1}") {
+            val added = RecentStore.toggleBookmark(this, uri, cur)
+            toast(if (added) "تمت إضافة العلامة" else "تمت إزالة العلامة")
+        }
+        if (bms.isNotEmpty()) item("العلامات المرجعية (${bms.size})") { showBookmarks() }
+        item("نسخ نص الصفحة ${cur + 1}") { copyPageText(cur) }
+        item(if (invertPages) "إيقاف القراءة الليلية للصفحات" else "قراءة ليلية للصفحات (ألوان معكوسة)") {
+            invertPages = !invertPages
+            getSharedPreferences("pdf_tools_prefs", MODE_PRIVATE).edit().putBoolean("page_invert", invertPages).apply()
+            (rv.adapter as PageAdapter).invert = invertPages
+            rv.adapter?.notifyDataSetChanged()
+        }
+        dlg = UiKit.showStyledDialog(this, title = "خيارات القراءة", body = box, negativeText = "إغلاق")
+    }
+
+    private fun showBookmarks() {
+        val uri = intent.data!!
+        val bms = RecentStore.get(this, uri)?.bookmarks ?: return
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        var dlg: android.app.AlertDialog? = null
+        for (b in bms) {
+            box.addView(UiKit.pillButton(this, "صفحة ${b + 1}",
+                bgColor = c(R.color.brand_primary_soft), textColor = c(R.color.brand_primary),
+                rippleColor = c(R.color.ripple_surface), heightDp = 42, textSizeSp = 14f) { dlg?.dismiss(); jump(b) },
+                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+        dlg = UiKit.showStyledDialog(this, title = "العلامات المرجعية", body = ScrollView(this).apply { addView(box) }, negativeText = "إغلاق")
+    }
+
+    private fun copyPageText(p: Int) {
+        val uri = intent.data!!
+        bg({
+            contentResolver.openInputStream(uri)!!.use { ins ->
+                val doc = PDDocument.load(ins)
+                try {
+                    val st = PDFTextStripper()
+                    st.startPage = p + 1; st.endPage = p + 1
+                    st.getText(doc).trim()
+                } finally { doc.close() }
+            }
+        }, { t ->
+            if (t.isEmpty()) {
+                toast("لا يوجد نص في هذه الصفحة. إذا كانت ممسوحة ضوئيًا استخدم أداة OCR.")
+            } else {
+                val tv = TextView(this).apply {
+                    text = t
+                    textSize = 14f
+                    setTextIsSelectable(true)
+                    setTextColor(c(R.color.text_primary))
+                    setLineSpacing(dpf(3), 1f)
+                    textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                }
+                val sv = ScrollView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, dp(320))
+                    addView(tv)
+                }
+                UiKit.showStyledDialog(this, title = "نص الصفحة ${p + 1}", subtitle = "يمكنك تحديد جزء منه أو نسخه كله", body = sv,
+                    positiveText = "نسخ الكل", onPositive = { d ->
+                        val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("pdf", t))
+                        toast("تم النسخ")
+                        d.dismiss()
+                    }, negativeText = "إغلاق")
+            }
         })
     }
 
